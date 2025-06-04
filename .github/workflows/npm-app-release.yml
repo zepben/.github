@@ -102,6 +102,19 @@ jobs:
         id: version
         uses: $/.github/actions/get-npm-version
 
+      - name: Test changelog format
+        id: changelog
+        run: |
+          changelog=$(sed -n -E "/${{ steps.check.outputs.version }}/,/## [[0-9]+\.[0-9]+\.[0-9]+]/ { /## \[/d;p }" changelog.md)
+          if [[ -z "$changelog" ]]; then
+            echo "Changelog content was not found - ensure your changelog.md matches the expected growing format. Deleting release branch and failing."
+            git push origin -d release
+            exit 1
+          fi
+          # Changelog has newlines which isn't well supported, so we base64 with line wrap disabled (-w0)
+          new_changelog=$(echo "${changelog}" | base64 -w0)
+          echo "changelog=${new_changelog}" >> $GITHUB_OUTPUT
+
       - name: Check if docs present
         id: docs
         shell: bash
@@ -233,11 +246,11 @@ jobs:
           name: ${{ steps.build.outputs.artifact }}
           path: ${{ steps.build.outputs.artifact }}
 
-      - name: Fail build
+      - name: Build failed so fail the workflow
         if: steps.build.outcome == 'failure'
         run: |
           git push origin -d release
-          echo "There was an error in the npm package command above."
+          echo "The build step has failed; check the step **above**. We've deleted the `release` branch to make it easier to run again when ready."
           exit 1
         shell: sh
 
