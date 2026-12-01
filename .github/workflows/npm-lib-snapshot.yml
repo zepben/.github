@@ -23,6 +23,16 @@ on:
         required: false
         default: "productreponotprovided"
         type: string
+      breaking-changes-channel:
+        description: Slack channel ID for breaking-change announcements; empty posts none
+        required: false
+        type: string
+        default: ''
+      backlog-channel:
+        description: Slack channel ID for the backlog update; empty posts none
+        required: false
+        type: string
+        default: ''
     secrets:
       NEXUS_NPM_REPO:
         required: true
@@ -33,6 +43,8 @@ on:
       SLACK_NOTIFICATION:
         required: false
       SLACK_WEBHOOK:
+        required: false
+      SLACK_BOT_TOKEN:
         required: false
       LC_URL:
         required: false
@@ -218,7 +230,7 @@ jobs:
       CI_GITHUB_TOKEN: ${{ secrets.CI_GITHUB_TOKEN }}
 
   update-snapshot-version:
-    needs: [build-artifact]
+    needs: [build-artifact, tag-snapshot]
     container: zepben/pipeline-basic
     runs-on: ubuntu-latest
     env:
@@ -230,6 +242,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           token: ${{ env.GITHUB_TOKEN }}
+          fetch-depth: 0
 
       - name: Work around git permission issue
         run: |
@@ -246,6 +259,17 @@ jobs:
       - name: Update snapshot version
         run: |
           /scripts/update-version.sh --js --snapshot package.json
+
+      - name: Announce
+        if: inputs.breaking-changes-channel != '' || inputs.backlog-channel != ''
+        continue-on-error: true
+        uses: $/.github/actions/announce
+        with:
+          version: ${{ needs.build-artifact.outputs.version }}
+          breaking-changes-channel: ${{ inputs.breaking-changes-channel }}
+          backlog-channel: ${{ inputs.backlog-channel }}
+          slack-token: ${{ secrets.SLACK_BOT_TOKEN }}
+          github-token: ${{ env.GITHUB_TOKEN }}
 
   deploy-docs:
     needs: [build-docs]

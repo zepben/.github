@@ -1,0 +1,52 @@
+name: Announce
+description: >-
+  Post breaking-change announcements and a backlog update to Slack for the pull
+  requests a snapshot published. Run after the snapshot-bump commit is pushed.
+  Requires complete Git history with snapshot tags, including the published
+  version.
+
+inputs:
+  version:
+    description: Snapshot version just published, supplied by the build or deploy job
+    required: true
+  breaking-changes-channel:
+    description: Slack channel ID for breaking-change announcements; empty posts none
+    required: false
+    default: ''
+  backlog-channel:
+    description: Slack channel ID for the backlog update; empty posts none
+    required: false
+    default: ''
+  slack-token:
+    description: Slack bot token with chat:write, invited to both channels
+    required: true
+  github-token:
+    description: Token that can read the repository's pull requests
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Install the CLI without managed tools
+      id: setup
+      uses: $/.github/actions/setup-zep-dev
+      with:
+        ci_utils_ref: main
+        install-tools: 'false'
+
+    - name: Post announcements
+      shell: bash
+      env:
+        ZEP_DEV: ${{ steps.setup.outputs.executable }}
+        ANNOUNCE_VERSION: ${{ inputs.version }}
+        BREAKING_CHANGES_CHANNEL: ${{ inputs.breaking-changes-channel }}
+        BACKLOG_CHANNEL: ${{ inputs.backlog-channel }}
+        SLACK_BOT_TOKEN: ${{ inputs.slack-token }}
+        GH_TOKEN: ${{ inputs.github-token }}
+      run: |
+        set -euo pipefail
+        "$ZEP_DEV" ci announce \
+          --version "$ANNOUNCE_VERSION" \
+          --repository "$GITHUB_REPOSITORY" \
+          --breaking-changes-channel "$BREAKING_CHANGES_CHANNEL" \
+          --backlog-channel "$BACKLOG_CHANNEL"
