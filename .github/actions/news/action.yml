@@ -1,5 +1,8 @@
 name: News
-description: Stage public pull request notes in NEWS.md before the snapshot-bump commit.
+description: >-
+  Stage public pull request notes in NEWS.md before the snapshot-bump commit.
+  Requires complete Git history with snapshot tags, including the published
+  version.
 
 inputs:
   version:
@@ -39,8 +42,4 @@ runs:
         GH_TOKEN: ${{ inputs.token }}
       run: |
         set -euo pipefail
-        # NEWS's range reaches back to the last bump, not just the checkout tip.
-        if [ "$(git rev-parse --is-shallow-repository)" = true ]; then
-          git fetch --quiet --unshallow origin
-        fi
         "$ZEP_DEV" ci news --version "$NEWS_VERSION" --repository "$GITHUB_REPOSITORY" | tee -a "$GITHUB_STEP_SUMMARY"
