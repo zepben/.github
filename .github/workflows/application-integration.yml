@@ -107,6 +107,12 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.CI_GITHUB_TOKEN }}
 
+      # Kind nodes share the runner kernel; below these inotify limits kube-proxy fails with
+      # "too many open files". zep-dev's preflight refuses to create the environment otherwise.
+      # Values are kind's documented minimums:
+      # https://kind.sigs.k8s.io/docs/user/known-issues/#pod-errors-due-to-too-many-open-files
+      - run: sudo sysctl -w fs.inotify.max_user_watches=524288 fs.inotify.max_user_instances=512
+
       # maven-login's settings.xml sets localRepository to /maven, which only exists in the
       # pipeline-java containers. On this bare runner, point the host mvn at ~/.m2/repository,
       # the path setup-java's `cache: maven` restores. setup-java also writes MAVEN_ARGS
