@@ -63,7 +63,6 @@ When developing applications, use following guidelines for information security 
 ### Documentation
 - [ ] I have updated the changelog.
 - [ ] I have updated any documentation required for these changes.
-- [ ] If this is a breaking change, I will post it on the Slack **breaking-changes** channel.
 
 # Screenshots
 
