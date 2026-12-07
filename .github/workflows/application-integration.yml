@@ -107,6 +107,9 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.CI_GITHUB_TOKEN }}
 
+      - name: Lint charts and run Helm unit tests
+        run: make lint
+
       # Kind nodes share the runner kernel; below these inotify limits kube-proxy fails with
       # "too many open files". zep-dev's preflight refuses to create the environment otherwise.
       # Values are kind's documented minimums:
