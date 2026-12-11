@@ -8,19 +8,23 @@ on:
         type: string
         default: ubuntu-24.04
     secrets:
+      # The NEXUS_* secrets are needed when the repository has a pom.xml.
       NEXUS_MAVEN_REPO:
-        required: true
+        required: false
       NEXUS_USERNAME:
-        required: true
+        required: false
       NEXUS_PASSWORD:
-        required: true
+        required: false
       NEXUS_SIGNATURE:
-        required: true
+        required: false
       CI_GITHUB_TOKEN:
         required: true
       CI_NPM_TOKEN:
         required: false
       NEXUS_NPM_REPO:
+        required: false
+      # KEY=value lines, exported to `make integration-test`.
+      CI_SECRET_ENV:
         required: false
 
 permissions:
@@ -72,7 +76,9 @@ jobs:
           key: zep-dev-tools-${{ runner.os }}-${{ hashFiles('Makefile') }}
           restore-keys: zep-dev-tools-${{ runner.os }}-
 
+      # Each toolchain is set up only when the repository has its manifest.
       - uses: actions/setup-java@v6
+        if: hashFiles('pom.xml') != ''
         with:
           distribution: corretto
           java-version: "17"
@@ -80,11 +86,19 @@ jobs:
 
       # ~/.m2/settings.xml: the image build's `maven` secret and the tests' Nexus access.
       - uses: zepben/maven-login@main
+        if: hashFiles('pom.xml') != ''
         with:
           maven-repo-url: ${{ secrets.NEXUS_MAVEN_REPO }}
           server-username: ${{ secrets.NEXUS_USERNAME }}
           server-password: ${{ secrets.NEXUS_PASSWORD }}
           nexus-signature: ${{ secrets.NEXUS_SIGNATURE }}
+
+      # The repository pins its Node version in package.json (volta.node).
+      - uses: actions/setup-node@v7
+        if: hashFiles('package-lock.json') != ''
+        with:
+          node-version-file: package.json
+          cache: npm
 
       # ~/.npmrc: the image build's `npm` secret, as release writes it.
       - name: Login to NPM
@@ -120,6 +134,16 @@ jobs:
       # pipeline-java containers. On this bare runner, point the host mvn at ~/.m2/repository,
       # the path setup-java's `cache: maven` restores. setup-java also writes MAVEN_ARGS
       # (-ntp) to GITHUB_ENV, which beats job-level env, so extend it here.
-      - run: MAVEN_ARGS="${MAVEN_ARGS:+$MAVEN_ARGS }-Dmaven.repo.local=$HOME/.m2/repository" make integration-test
+      - name: Run integration tests
         env:
           CI_DUMP_DEBUG: "1" # print a cluster dump if Environment provisioning fails
+          CI_SECRET_ENV: ${{ secrets.CI_SECRET_ENV }}
+        run: |
+          # Read literally, as kubectl's --from-env-file does: no shell expansion.
+          while IFS='=' read -r key value; do
+            [[ -z "$key" || "$key" == \#* ]] && continue
+            echo "::add-mask::$value"
+            export "$key=$value"
+          done <<<"$CI_SECRET_ENV"
+          unset CI_SECRET_ENV
+          MAVEN_ARGS="${MAVEN_ARGS:+$MAVEN_ARGS }-Dmaven.repo.local=$HOME/.m2/repository" make integration-test
