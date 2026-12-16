@@ -103,6 +103,18 @@ jobs:
           token: ${{ secrets.CODECOV_TOKEN }}
         continue-on-error: true
 
+      - name: Checkout .github repo
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: central
+
+      - name: Test time per package
+        if: steps.build.outcome == 'success'
+        run: |
+          python3 central/tools/show-test-times.py target/surefire-reports 1 >> "$GITHUB_STEP_SUMMARY"
+
 
   build-docs:
     needs: [check-docs]
