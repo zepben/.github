@@ -113,7 +113,7 @@ jobs:
       - name: Test time per package
         if: steps.build.outcome == 'success'
         run: |
-          python3 central/tools/show-test-times.py target/surefire-reports 1 >> "$GITHUB_STEP_SUMMARY"
+          python3 central/tools/show-test-runtimes.py target/surefire-reports 1 >> "$GITHUB_STEP_SUMMARY"
 
 
   build-docs:
