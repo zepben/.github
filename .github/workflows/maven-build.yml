@@ -40,7 +40,7 @@ jobs:
     secrets: inherit
 
   build-and-test:
-    runs-on: ubuntu-latest
+    runs-on: linux-large
     container: zepben/pipeline-java-ewb:${{ inputs.java-major-version }}-latest
     env:
       # TOKEN is needed for the licence checked - there's a gh cli running and it requires the token to parse repos
