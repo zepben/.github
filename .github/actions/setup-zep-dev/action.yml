@@ -23,7 +23,7 @@ runs:
       if: inputs.install-tools == 'true'
       uses: actions/cache@v6
       with:
-        path: ~/.local/share/${{ github.event.repository.name }}
+        path: ~/.cache/zep-dev/tools
         key: zep-dev-tools-${{ runner.os }}-${{ runner.arch }}-${{ inputs.ci_utils_ref }}
 
     - name: Cache pip downloads
@@ -40,9 +40,7 @@ runs:
         INSTALL_TOOLS: ${{ inputs.install-tools }}
       run: |
         set -euo pipefail
-        # Keep the venv's parent name consistent with the managed-tool cache.
-        install_root=$(mktemp -d "$RUNNER_TEMP/zep-dev.XXXXXX")
-        venv="$install_root/${GITHUB_REPOSITORY##*/}/.venv"
+        venv=$(mktemp -d "$RUNNER_TEMP/zep-dev.XXXXXX")/.venv
         python3 -m venv "$venv"
         "$venv/bin/python" -m pip install "git+https://github.com/zepben/ci-utils.git@${CI_UTILS_REF}#subdirectory=zep-dev"
         printf 'executable=%s\n' "$venv/bin/zep-dev" >> "$GITHUB_OUTPUT"
