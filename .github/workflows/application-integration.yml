@@ -64,11 +64,11 @@ jobs:
           cache: pip
           cache-dependency-path: Makefile
 
-      # `zep-dev tools install` skips tools whose recorded hash matches, so an older
+      # `zep-dev tools install` skips tools whose record matches, so an older
       # cache (restore-keys) still saves every download that did not change.
       - uses: actions/cache@v6
         with:
-          path: ~/.local/share/${{ github.event.repository.name }}
+          path: ~/.cache/zep-dev/tools
           key: zep-dev-tools-${{ runner.os }}-${{ hashFiles('Makefile') }}
           restore-keys: zep-dev-tools-${{ runner.os }}-
 
